@@ -1,0 +1,9 @@
+backend/app.db
+backend/*.db
+backend/*.exe
+backend/tmp/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+.env
+.DS_Store
