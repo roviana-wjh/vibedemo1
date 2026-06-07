@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -41,6 +42,22 @@ type FoodItemInput struct {
 	Notes          string `json:"notes"`
 }
 
+type Profile struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	AvatarURL string `json:"avatarUrl"`
+	Phone     string `json:"phone"`
+	Bio       string `json:"bio"`
+}
+
+type ProfileInput struct {
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatarUrl"`
+	Phone     string `json:"phone"`
+	Bio       string `json:"bio"`
+}
+
 func main() {
 	dbPath := os.Getenv("DATABASE_PATH")
 	if dbPath == "" {
@@ -53,8 +70,13 @@ func main() {
 	}
 	defer db.Close()
 
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
 	router := setupRouter(db)
-	if err := router.Run(":8080"); err != nil {
+	if err := router.Run(":" + port); err != nil {
 		log.Fatalf("run server: %v", err)
 	}
 }
@@ -85,6 +107,8 @@ func setupRouter(db *sql.DB) *gin.Engine {
 	api.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, APIResponse{Success: true, Data: gin.H{"status": "ok"}})
 	})
+	api.GET("/profile", getProfile(db))
+	api.PUT("/profile", updateProfile(db))
 	api.GET("/items", listItems(db))
 	api.POST("/items", createItem(db))
 	api.DELETE("/items/:id", deleteItem(db))
@@ -105,8 +129,79 @@ CREATE TABLE IF NOT EXISTS items (
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS profiles (
+	id INTEGER PRIMARY KEY,
+	name TEXT NOT NULL,
+	email TEXT NOT NULL,
+	avatar_url TEXT NOT NULL DEFAULT '',
+	phone TEXT NOT NULL DEFAULT '',
+	bio TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
 `)
+	if err != nil {
+		return err
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err = db.Exec(`
+INSERT OR IGNORE INTO profiles (id, name, email, avatar_url, phone, bio, created_at, updated_at)
+VALUES (1, '张三', 'user@example.com', '', '', '', ?, ?)
+`, now, now)
 	return err
+}
+
+func getProfile(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		profile, err := getProfileRow(db)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, APIResponse{Success: false, Message: "Failed to load profile"})
+			return
+		}
+
+		c.JSON(http.StatusOK, APIResponse{Success: true, Data: profile})
+	}
+}
+
+func updateProfile(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var input ProfileInput
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(http.StatusBadRequest, APIResponse{Success: false, Message: "Invalid request body"})
+			return
+		}
+
+		input = normalizeProfileInput(input)
+		if validationErrors := validateProfile(input); len(validationErrors) > 0 {
+			c.JSON(http.StatusBadRequest, APIResponse{Success: false, Message: "Validation failed", Errors: validationErrors})
+			return
+		}
+
+		now := time.Now().UTC().Format(time.RFC3339)
+		result, err := db.Exec(`
+UPDATE profiles
+SET name = ?, avatar_url = ?, phone = ?, bio = ?, updated_at = ?
+WHERE id = 1
+`, input.Name, input.AvatarURL, input.Phone, input.Bio, now)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, APIResponse{Success: false, Message: "Failed to update profile"})
+			return
+		}
+		rowsAffected, _ := result.RowsAffected()
+		if rowsAffected == 0 {
+			c.JSON(http.StatusNotFound, APIResponse{Success: false, Message: "Profile not found"})
+			return
+		}
+
+		profile, err := getProfileRow(db)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, APIResponse{Success: false, Message: "Failed to load updated profile"})
+			return
+		}
+		c.JSON(http.StatusOK, APIResponse{Success: true, Data: profile, Message: "Profile updated successfully"})
+	}
 }
 
 func listItems(db *sql.DB) gin.HandlerFunc {
@@ -184,6 +279,16 @@ func deleteItem(db *sql.DB) gin.HandlerFunc {
 	}
 }
 
+func getProfileRow(db *sql.DB) (Profile, error) {
+	var profile Profile
+	err := db.QueryRow(`
+SELECT id, name, email, avatar_url, phone, bio
+FROM profiles
+WHERE id = 1
+`).Scan(&profile.ID, &profile.Name, &profile.Email, &profile.AvatarURL, &profile.Phone, &profile.Bio)
+	return profile, err
+}
+
 func getItemByID(db *sql.DB, id int64) (FoodItem, error) {
 	var item FoodItem
 	err := db.QueryRow(`
@@ -195,6 +300,34 @@ WHERE id = ?
 		return item, err
 	}
 	return item, err
+}
+
+func normalizeProfileInput(input ProfileInput) ProfileInput {
+	input.Name = strings.TrimSpace(input.Name)
+	input.AvatarURL = strings.TrimSpace(input.AvatarURL)
+	input.Phone = strings.TrimSpace(input.Phone)
+	input.Bio = strings.TrimSpace(input.Bio)
+	return input
+}
+
+func validateProfile(input ProfileInput) map[string]string {
+	errs := map[string]string{}
+	if input.Name == "" {
+		errs["name"] = "Name is required"
+	}
+	if len(input.Name) > 80 {
+		errs["name"] = "Name must be 80 characters or fewer"
+	}
+	if len(input.AvatarURL) > 500 {
+		errs["avatarUrl"] = "Avatar URL must be 500 characters or fewer"
+	}
+	if len(input.Phone) > 30 {
+		errs["phone"] = "Phone must be 30 characters or fewer"
+	}
+	if len(input.Bio) > 500 {
+		errs["bio"] = "Bio must be 500 characters or fewer"
+	}
+	return errs
 }
 
 func validateItem(input FoodItemInput) map[string]string {

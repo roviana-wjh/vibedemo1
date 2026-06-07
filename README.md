@@ -25,3 +25,12 @@ npm run dev
 ```
 
 The frontend dev server proxies `/api` requests to `http://localhost:8080`.
+
+Python frontend:
+
+```powershell
+cd python_frontend
+python -m pip install -r requirements.txt
+$env:API_BASE_URL="http://localhost:8081"
+python -m streamlit run app.py --server.port 8501
+```

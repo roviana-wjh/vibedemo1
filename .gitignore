@@ -1,9 +1,16 @@
 backend/app.db
 backend/*.db
 backend/*.exe
+backend/*.log
 backend/tmp/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/*.log
+python_frontend/*.log
+python_frontend/__pycache__/
+deploy/local/app.db
+deploy/local/*.exe
+deploy/local/*.log
 .env
 .DS_Store

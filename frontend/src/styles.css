@@ -20,6 +20,10 @@ textarea {
   font: inherit;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
 .app-shell {
   min-height: 100vh;
   padding: 32px;
@@ -32,6 +36,32 @@ textarea {
   gap: 24px;
   margin: 0 auto 24px;
   max-width: 1120px;
+}
+
+.view-tabs {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.tab-button {
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  color: #344054;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.tab-button.active {
+  background: #1f7a5c;
+  border-color: #1f7a5c;
+  color: #ffffff;
 }
 
 .eyebrow {
@@ -83,6 +113,22 @@ h2 {
   padding: 20px;
 }
 
+.section-heading {
+  align-items: start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.section-heading h2 {
+  margin-bottom: 4px;
+}
+
+.section-heading p {
+  color: #667085;
+  margin-bottom: 0;
+}
+
 label {
   color: #344054;
   display: grid;
@@ -98,6 +144,11 @@ textarea {
   color: #111827;
   min-width: 0;
   padding: 10px 12px;
+}
+
+input[readonly] {
+  background: #f3f4f6;
+  color: #667085;
 }
 
 textarea {
@@ -150,6 +201,76 @@ textarea {
 .item-list {
   display: grid;
   gap: 14px;
+}
+
+.profile-layout {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  margin: 0 auto;
+  max-width: 1120px;
+}
+
+.profile-summary,
+.profile-form {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+
+.profile-summary {
+  justify-items: start;
+}
+
+.profile-summary h2 {
+  margin-bottom: 6px;
+}
+
+.profile-summary p {
+  color: #667085;
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar-preview {
+  align-items: center;
+  aspect-ratio: 1;
+  background: #eaf4ef;
+  border: 1px solid #bfd8cc;
+  border-radius: 8px;
+  color: #1f7a5c;
+  display: inline-flex;
+  font-size: 2rem;
+  font-weight: 800;
+  justify-content: center;
+  object-fit: cover;
+  width: 96px;
+}
+
+.avatar-fallback {
+  text-transform: uppercase;
+}
+
+.mock-badge {
+  background: #fffbeb;
+  border: 1px solid #facc15;
+  border-radius: 999px;
+  color: #854d0e;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 5px 9px;
+}
+
+.profile-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .food-card {
@@ -218,6 +339,10 @@ textarea {
   padding: 18px;
 }
 
+.inline-state {
+  box-shadow: none;
+}
+
 .error-banner {
   background: #fee4e2;
   border: 1px solid #fda29b;
@@ -225,13 +350,48 @@ textarea {
   color: #912018;
 }
 
+.success-banner {
+  align-items: center;
+  background: #ecfdf3;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  color: #166534;
+  display: flex;
+  font-weight: 700;
+  gap: 8px;
+  padding: 14px 18px;
+}
+
 @media (max-width: 760px) {
   .app-shell {
     padding: 20px;
   }
 
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .view-tabs {
+    width: 100%;
+  }
+
+  .tab-button {
+    flex: 1;
+  }
+
   .workspace,
-  .date-grid {
+  .date-grid,
+  .profile-layout,
+  .profile-grid {
     grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    justify-content: stretch;
+  }
+
+  .form-actions .primary-button {
+    width: 100%;
   }
 }
